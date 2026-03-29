@@ -7,7 +7,8 @@ import AnalyticsPage from './pages/Analytics'
 import ChatPage from './pages/Chat'
 import SettingsPage from './pages/Settings'
 import RevenuePage from './pages/Revenue'
-import { getSession, clearSession, login, register, updateProfile } from './utils/auth'
+import Paywall from './components/Paywall'
+import { getSession, clearSession, login, register, updateProfile, isPro, setSubscription } from './utils/auth'
 import { getLang, t } from './utils/i18n'
 
 // ── Error Boundary ───────────────────────────────────────
@@ -292,9 +293,20 @@ export default function App() {
   const [showProfile, setShowProfile] = useState(false)
   const [notifs,      setNotifs]      = useState(INIT_NOTIFS)
   const [lang,        setLangState]   = useState(getLang)
+  const [pro,         setPro]         = useState(isPro)
   const [chatMsgs,    setChatMsgs]    = useState(() => {
     try { const s = localStorage.getItem('neuralops_chat'); return s ? JSON.parse(s) : [] } catch { return [] }
   })
+
+  // Handle Stripe redirect back
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('payment') === 'success') {
+      setSubscription({ status: 'active', activatedAt: new Date().toISOString() })
+      setPro(true)
+      window.history.replaceState({}, '', '/')
+    }
+  }, [])
 
   // Re-render when language changes
   useEffect(() => {
@@ -332,7 +344,9 @@ export default function App() {
       case 'agents':    return <AgentsPage />
       case 'analytics': return <AnalyticsPage />
       case 'revenue':   return <RevenuePage />
-      case 'chat':      return <ChatPage messages={chatMsgs} setMessages={handleChatMsgs} />
+      case 'chat':      return pro
+                          ? <ChatPage messages={chatMsgs} setMessages={handleChatMsgs} />
+                          : <Paywall session={session} onSuccess={() => setPro(true)} />
       case 'settings':  return <SettingsPage />
       case 'profile':   return <ProfilePage session={session} onSignOut={signOut} onUpdate={setSession} />
       default:          return <DashboardPage />
@@ -344,7 +358,7 @@ export default function App() {
   return (
     <ErrorBoundary>
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#090e1a' }}>
-      <Sidebar activeTab={activeTab} setActiveTab={handleTab} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} />
+      <Sidebar activeTab={activeTab} setActiveTab={handleTab} mobileOpen={mobileOpen} setMobileOpen={setMobileOpen} isPro={pro} />
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
         {/* Header */}

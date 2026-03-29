@@ -83,18 +83,44 @@ export default function Chat({ messages: propMessages, setMessages: setPropMessa
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, typing])
 
-  const send = () => {
+  const send = async () => {
     if (!input.trim()) return
     const userMsg = { id: Date.now(), type: 'user', content: input, ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), streaming: false }
-    setMessages(p => [...p, userMsg])
+    const updatedMsgs = [...messages, userMsg]
+    setMessages(() => updatedMsgs)
     setInput('')
     setTyping(true)
 
-    setTimeout(() => {
+    try {
+      const res = await fetch('/api/chat', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify({ messages: updatedMsgs }),
+      })
+
+      const data = await res.json()
+      const reply = data.reply || data.error || getResponse()
+
+      setTyping(false)
+      setMessages(p => [...p, {
+        id:        Date.now() + 1,
+        type:      'bot',
+        content:   reply,
+        ts:        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        streaming: true,
+      }])
+    } catch {
+      // Fallback to local responses if API unavailable
       const reply = getResponse()
       setTyping(false)
-      setMessages(p => [...p, { id: Date.now() + 1, type: 'bot', content: reply, ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), streaming: true }])
-    }, 1400)
+      setMessages(p => [...p, {
+        id:        Date.now() + 1,
+        type:      'bot',
+        content:   reply,
+        ts:        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        streaming: true,
+      }])
+    }
   }
 
   const onKey = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }

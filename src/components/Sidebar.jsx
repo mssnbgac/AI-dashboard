@@ -10,7 +10,7 @@ const BASE_NAV = [
   { id: 'settings',  labelKey: 'settings'  },
 ]
 
-export default function Sidebar({ activeTab, setActiveTab, mobileOpen, setMobileOpen }) {
+export default function Sidebar({ activeTab, setActiveTab, mobileOpen, setMobileOpen, isPro }) {
   const [collapsed, setCollapsed] = useState(false)
   const [, forceUpdate] = useState(0)
   const w = collapsed ? 72 : 256
@@ -113,7 +113,10 @@ export default function Sidebar({ activeTab, setActiveTab, mobileOpen, setMobile
                   {id === 'settings'  && '◧'}
                 </span>
                 {!collapsed && <span style={{ whiteSpace: 'nowrap' }}>{label}</span>}
-                {!collapsed && active && (
+                {!collapsed && id === 'chat' && !isPro && (
+                  <span style={{ marginLeft: 'auto', fontSize: 10, padding: '1px 6px', borderRadius: 999, background: 'rgba(99,102,241,0.2)', color: '#a5b4fc', border: '1px solid rgba(99,102,241,0.3)', fontWeight: 700, flexShrink: 0 }}>PRO</span>
+                )}
+                {!collapsed && active && id !== 'chat' && (
                   <span style={{ marginLeft: 'auto', width: 6, height: 6, borderRadius: '50%', background: '#818cf8', boxShadow: '0 0 8px rgba(129,140,248,0.8)', flexShrink: 0 }} />
                 )}
               </button>

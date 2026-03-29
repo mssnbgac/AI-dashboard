@@ -120,3 +120,27 @@ export const updateProfile = (id, updates) => {
   saveSession(session)
   return session
 }
+
+// ── Subscription helpers ─────────────────────────────────
+const SUB_KEY = 'neuralops_subscription'
+
+export const getSubscription = () => {
+  try { return JSON.parse(localStorage.getItem(SUB_KEY) || 'null') } catch { return null }
+}
+
+export const setSubscription = (data) => {
+  try { localStorage.setItem(SUB_KEY, JSON.stringify(data)) } catch {}
+}
+
+export const clearSubscription = () => {
+  try { localStorage.removeItem(SUB_KEY) } catch {}
+}
+
+export const isPro = () => {
+  const sub = getSubscription()
+  if (!sub) return false
+  if (sub.status !== 'active') return false
+  // Check expiry if present
+  if (sub.expiresAt && Date.now() > new Date(sub.expiresAt).getTime()) return false
+  return true
+}

@@ -1,165 +1,81 @@
-# AI Agentic Dashboard
+# NeuralOps — AI Agent Management Dashboard
 
-A modern, professional AI UI and Agentic Dashboard built with React, perfect for Fiverr frontend development projects. This dashboard provides a comprehensive interface for managing AI agents, monitoring performance, and interacting with AI systems.
+A premium, production-ready SaaS dashboard for managing AI agents, tracking revenue, and monitoring performance — built with React 18, Tailwind CSS, and Recharts.
 
-## 🚀 Features
+## ✨ Features
 
-### Core Dashboard
-- **Real-time Agent Monitoring** - Track active agents, task completion, and success rates
-- **Performance Analytics** - Comprehensive charts and metrics visualization
-- **Interactive Chat Interface** - Built-in AI chat with typing indicators and message history
-- **Agent Management** - Create, configure, and control AI agents
-- **Responsive Design** - Works perfectly on desktop, tablet, and mobile devices
+- **AI Agent Management** — Create, configure, pause/resume, and monitor agents with real-time status indicators
+- **Analytics** — Interactive charts with weekly performance, agent distribution, and detailed metrics tables
+- **Revenue Tracking** — Full financial dashboard with KPIs, area/bar charts, revenue sources, and transaction management with CSV export
+- **Real-time Chat** — AI assistant with streaming text animation, chat history persistence, and 15-language responses
+- **Multi-language UI** — 15 languages including English, Spanish, French, German, Chinese, Japanese, Arabic (RTL), and more
+- **Multi-user Auth** — Register/login with SHA-256 hashed passwords, rate limiting, and session persistence
+- **Profile Management** — Editable profile with photo upload (base64), name, role
+- **Settings** — Notifications, security (password change, 2FA), API keys, data export/import
+- **Dark Mode** — Deep navy glassmorphism design optimized for enterprise use
+- **Responsive** — Full mobile/tablet support with collapsible sidebar
 
-### Key Components
-- **Modern UI/UX** - Clean, professional design with Tailwind CSS
-- **Interactive Charts** - Recharts integration for data visualization
-- **Real-time Updates** - Live status indicators and notifications
-- **Search & Filter** - Advanced filtering for agents and tasks
-- **Settings Panel** - Comprehensive configuration options
+## 🚀 Quick Start
 
-## 🛠️ Tech Stack
-
-- **React 18** - Modern React with hooks
-- **Vite** - Fast build tool and dev server
-- **Tailwind CSS** - Utility-first CSS framework
-- **React Router** - Client-side routing
-- **Recharts** - Chart library for data visualization
-- **Lucide React** - Beautiful icon library
-- **Framer Motion** - Animation library
-- **Headless UI** - Unstyled, accessible UI components
-
-## 📦 Installation
-
-1. **Clone or download the project**
-   ```bash
-   git clone <your-repo-url>
-   cd ai-agentic-dashboard
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Start development server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open your browser**
-   Navigate to `http://localhost:3000`
-
-## 🎨 Customization for Fiverr Projects
-
-### Brand Colors
-Update `tailwind.config.js` to match client branding:
-```javascript
-colors: {
-  primary: {
-    50: '#eff6ff',
-    500: '#3b82f6',  // Change this to client's primary color
-    600: '#2563eb',
-    700: '#1d4ed8',
-    900: '#1e3a8a',
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-### Logo & Branding
-- Replace "AI Dashboard" in `src/components/Sidebar.jsx`
-- Update page titles and descriptions
-- Add client logo to the sidebar
+Open [http://localhost:3004](http://localhost:3004) — register a new account to get started.
 
-### Data Integration
-- Replace mock data in components with real API calls
-- Update chart data sources in `ActivityChart.jsx` and `Analytics.jsx`
-- Integrate with client's backend APIs
+## 🏗️ Build for Production
 
-## 📱 Pages Overview
-
-### Dashboard (`/`)
-- Key performance metrics cards
-- Agent status overview
-- Activity charts
-- Recent tasks list
-
-### Agents (`/agents`)
-- Agent grid with status indicators
-- Search and filter functionality
-- Agent management controls
-- Performance metrics per agent
-
-### Analytics (`/analytics`)
-- Detailed performance charts
-- Success rate tracking
-- Agent type distribution
-- Comprehensive data tables
-
-### Chat (`/chat`)
-- Real-time chat interface
-- Typing indicators
-- Message history
-- File attachment support (UI ready)
-
-### Settings (`/settings`)
-- Theme customization
-- Notification preferences
-- API key management
-- Security settings
-
-## 🎯 Perfect for Fiverr Projects
-
-This dashboard is ideal for:
-- **AI SaaS Platforms** - Customer dashboards for AI services
-- **Chatbot Management** - Monitor and control chatbot performance
-- **Data Analytics Tools** - Visualize AI-driven insights
-- **Automation Platforms** - Manage automated workflows
-- **Customer Support Tools** - AI-powered support interfaces
-
-## 🚀 Deployment
-
-### Build for Production
 ```bash
 npm run build
+npm run preview
 ```
 
-### Deploy Options
-- **Netlify** - Drag and drop the `dist` folder
-- **Vercel** - Connect your GitHub repo
-- **AWS S3** - Upload build files to S3 bucket
-- **Any static hosting** - Upload the `dist` folder contents
-
-## 📋 Fiverr Delivery Checklist
-
-- ✅ Responsive design (mobile, tablet, desktop)
-- ✅ Modern, professional UI
-- ✅ Interactive components
-- ✅ Chart visualizations
-- ✅ Search and filter functionality
-- ✅ Settings and configuration
-- ✅ Clean, maintainable code
-- ✅ Easy customization
-- ✅ Production-ready build
-- ✅ Documentation
-
-## 🔧 Development Scripts
+## 🌐 Deploy to Vercel
 
 ```bash
-npm run dev      # Start development server
-npm run build    # Build for production
-npm run preview  # Preview production build
-npm run lint     # Run ESLint
-npm run format   # Format code with Prettier
+npm i -g vercel
+vercel --prod
 ```
 
-## 📞 Support
+Security headers, caching, and SPA rewrites are pre-configured in `vercel.json`.
 
-This dashboard is designed to be easily customizable for any AI-related project. The code is clean, well-commented, and follows React best practices.
+## 📁 Project Structure
+
+```
+src/
+├── components/          # Reusable UI components
+│   ├── Sidebar.jsx      # Collapsible navigation
+│   ├── AgentStatusCard  # Agent status list
+│   ├── ActivityChart    # Area chart with range selector
+│   ├── StatsCard        # KPI metric cards
+│   ├── RecentTasks      # Task feed
+│   ├── SkeletonCard     # Loading skeletons
+│   └── EmptyState       # Empty state illustrations
+├── pages/               # Route-level pages
+│   ├── Dashboard.jsx    # Bento grid overview
+│   ├── Agents.jsx       # Agent CRUD with modals
+│   ├── Analytics.jsx    # Charts & performance table
+│   ├── Revenue.jsx      # Financial dashboard
+│   ├── Chat.jsx         # AI chat with streaming
+│   └── Settings.jsx     # App configuration
+├── utils/
+│   ├── auth.js          # Multi-user auth (SHA-256, rate limiting)
+│   └── i18n.js          # 15-language translations + chat strings
+└── App.jsx              # Root with error boundary & routing
+```
+
+## 🔐 Security
+
+- Passwords hashed with SHA-256 + salt via Web Crypto API
+- Login rate limiting (5 attempts per 15 minutes)
+- Security headers via Vercel (X-Frame-Options, HSTS, CSP)
+- No sensitive data in source code
+
+## 🌍 Supported Languages
+
+English, Spanish, French, German, Portuguese, Italian, Russian, Chinese, Japanese, Korean, Hindi, Arabic (RTL), Turkish, Dutch, Polish, Swahili
 
 ## 📄 License
 
-MIT License - Perfect for commercial Fiverr projects
-
----
-**Ready to impress your Fiverr clients with a professional AI dashboard!** 🎉
+MIT © NeuralOps

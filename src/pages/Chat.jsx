@@ -43,7 +43,7 @@ function StreamingMessage({ content }) {
   )
 }
 
-export default function Chat({ messages: propMessages, setMessages: setPropMessages }) {
+export default function Chat({ messages: propMessages, setMessages: setPropMessages, context }) {
   const [messages, setMessagesLocal] = useState(() =>
     propMessages && propMessages.length > 0 ? propMessages : makeInitial()
   )
@@ -95,7 +95,7 @@ export default function Chat({ messages: propMessages, setMessages: setPropMessa
       const res = await fetch('/api/chat', {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify({ messages: updatedMsgs }),
+        body:    JSON.stringify({ messages: updatedMsgs, context }),
       })
 
       const data = await res.json()

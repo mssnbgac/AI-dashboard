@@ -10,6 +10,21 @@ import RevenuePage from './pages/Revenue'
 import Paywall from './components/Paywall'
 import { getSession, clearSession, login, register, updateProfile, isPro, setSubscription } from './utils/auth'
 import { getLang, t } from './utils/i18n'
+import { scoreAgent, detectAgentAnomalies, forecast } from './utils/ml'
+
+// Live agent data (in production this would come from your DB/API)
+const LIVE_AGENTS = [
+  { id: 1, name: 'Customer Support Agent', status: 'active',   tasks: 1247, rate: 98.5, uptime: '99.8%', lastActive: '2 min ago'   },
+  { id: 2, name: 'Data Analysis Agent',    status: 'active',   tasks: 856,  rate: 96.2, uptime: '98.5%', lastActive: '5 min ago'   },
+  { id: 3, name: 'Content Generator',      status: 'warning',  tasks: 423,  rate: 94.8, uptime: '95.2%', lastActive: '12 min ago'  },
+  { id: 4, name: 'Email Automation',       status: 'inactive', tasks: 0,    rate: 0,    uptime: '0%',    lastActive: '2 hours ago' },
+]
+const HISTORY_DATA = [
+  { name: 'W1', tasks: 120 }, { name: 'W2', tasks: 98  }, { name: 'W3', tasks: 156 },
+  { name: 'W4', tasks: 134 }, { name: 'W5', tasks: 178 }, { name: 'W6', tasks: 89  },
+  { name: 'W7', tasks: 210 }, { name: 'W8', tasks: 67  }, { name: 'W9', tasks: 195 },
+  { name: 'W10', tasks: 230 }, { name: 'W11', tasks: 185 }, { name: 'W12', tasks: 248 },
+]
 
 // ── Error Boundary ───────────────────────────────────────
 class ErrorBoundary extends React.Component {
@@ -336,6 +351,21 @@ export default function App() {
 
   const handleAuth = (user) => setSession(user)
 
+  // Build live context for OpenAI — includes ML-scored agents, anomalies, forecast
+  const buildChatContext = () => {
+    const scoredAgents = LIVE_AGENTS.map(a => ({ ...a, score: scoreAgent(a) }))
+    const anomalies    = detectAgentAnomalies(LIVE_AGENTS)
+    const futureFcast  = forecast(HISTORY_DATA, 'tasks', 4)
+    return {
+      agents:       scoredAgents,
+      anomalies,
+      forecast:     futureFcast,
+      activeAgents: LIVE_AGENTS.filter(a => a.status === 'active').length,
+      successRate:  '98.2%',
+      avgResponse:  '1.2s',
+    }
+  }
+
   if (!session) return <ErrorBoundary><AuthPage onAuth={handleAuth} /></ErrorBoundary>
 
   const renderPage = () => {
@@ -345,7 +375,7 @@ export default function App() {
       case 'analytics': return <AnalyticsPage />
       case 'revenue':   return <RevenuePage />
       case 'chat':      return pro
-                          ? <ChatPage messages={chatMsgs} setMessages={handleChatMsgs} />
+                          ? <ChatPage messages={chatMsgs} setMessages={handleChatMsgs} context={buildChatContext()} />
                           : <Paywall session={session} onSuccess={() => setPro(true)} />
       case 'settings':  return <SettingsPage />
       case 'profile':   return <ProfilePage session={session} onSignOut={signOut} onUpdate={setSession} />

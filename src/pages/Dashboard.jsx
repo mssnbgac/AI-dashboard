@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import StatsCard from '../components/StatsCard'
 import AgentStatusCard from '../components/AgentStatusCard'
 import ActivityChart from '../components/ActivityChart'
 import RecentTasks from '../components/RecentTasks'
 import SkeletonDashboard from '../components/SkeletonCard'
+import MLInsights from '../components/MLInsights'
 
 const BotIcon    = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3"/><path d="M8 21v-1a4 4 0 0 1 8 0v1"/><path d="M16 11a4 4 0 0 1 4 4v1"/><path d="M8 11a4 4 0 0 0-4 4v1"/></svg>
 const CheckIcon  = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -128,6 +129,9 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* ── ML Intelligence Layer ──────────────────────────── */}
+      <MLInsights />
     </div>
   )
 }

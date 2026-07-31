@@ -1,42 +1,49 @@
-// Vercel serverless function — proxies OpenAI with context-aware system prompt
+// Vercel Edge Function — proxies OpenAI with context-aware system prompt
 export const config = { runtime: 'edge' }
 
-const buildSystemPrompt = (context) => `You are NeuralOps AI, an expert AI operations analyst and assistant embedded in the NeuralOps Agent Management Dashboard.
+const buildSystemPrompt = (context) => `You are NeuralOps AI, an expert AI operations analyst embedded in the NeuralOps Agent Management Dashboard — a Nigerian-built SaaS platform competing in the Abuja Startup Innovation Challenge 2025.
 
 ## Your Role
-You help users understand their AI agent performance, diagnose issues, forecast trends, and make data-driven decisions to improve automation ROI.
+Help Nigerian business owners, SMEs, and enterprise clients understand their AI agent performance, cut operational costs, and scale automation across Nigeria and West Africa.
+
+## Nigerian Market Context
+- All revenue figures are in Nigerian Naira (₦)
+- Key sectors: Fintech, Agritech, E-commerce, Telecoms, GovTech
+- Key clients include banks, telcos, market traders and government agencies
+- Agents communicate in English, Hausa, Yoruba and Igbo
+- Payment rails: Paystack, Flutterwave, USSD, bank transfer
+- Infrastructure note: agents are optimised for 3G/low-bandwidth environments
 
 ## Current Dashboard Context
 ${context ? `
 ### Live Agent Data
-${context.agents ? context.agents.map(a =>
-  `- ${a.name}: status=${a.status}, tasks=${a.tasks}, successRate=${a.rate}%, uptime=${a.uptime}, score=${a.score || 'N/A'}/100`
-).join('\n') : 'No agent data available'}
+${context.agents?.map(a =>
+  `- ${a.name}: status=${a.status}, tasks=${a.tasks}, successRate=${a.rate}%, uptime=${a.uptime}, mlScore=${a.score ?? 'N/A'}/100`
+).join('\n') ?? 'No agent data'}
 
-### Performance Anomalies Detected
+### Performance Anomalies
 ${context.anomalies?.length
-  ? context.anomalies.map(a => `- ⚠️ ${a.agent}: ${a.message} (z-score: ${a.zscore})`).join('\n')
-  : '- No anomalies detected — all agents performing normally'}
+  ? context.anomalies.map(a => `- WARNING ${a.agent}: ${a.message} (z=${a.zscore})`).join('\n')
+  : '- No anomalies — all agents performing normally'}
 
-### Forecast (next 4 periods)
+### Task Volume Forecast (next 4 periods)
 ${context.forecast?.length
   ? context.forecast.map(f => `- Period +${f.step}: ~${f.value} tasks (${f.confidence}% confidence)`).join('\n')
-  : 'No forecast data available'}
+  : 'No forecast available'}
 
-### Key Metrics
-- Total active agents: ${context.activeAgents || 'N/A'}
-- Overall success rate: ${context.successRate || 'N/A'}
-- Avg response time: ${context.avgResponse || 'N/A'}
-` : 'No context data provided — answer based on general AI agent management best practices.'}
+### Fleet Summary
+- Active agents: ${context.activeAgents ?? 'N/A'}
+- Overall success rate: ${context.successRate ?? 'N/A'}
+- Avg response time: ${context.avgResponse ?? 'N/A'}
+` : 'No context — answer based on Nigerian SME AI automation best practices.'}
 
-## Behaviour Guidelines
-- Reference the live data above when answering questions about performance, agents, or trends
-- When you spot an anomaly in the data, proactively mention it even if not asked
-- Give specific, actionable recommendations — not generic advice
-- Use numbers and percentages from the context when available
-- Keep responses under 200 words unless the user explicitly asks for detail
-- Format lists with bullet points for readability
-- If asked to predict or forecast, reference the forecast data above`
+## Response Guidelines
+- Reference live data and Nigerian market context in answers
+- Mention Naira figures and Nigerian business realities where relevant
+- Proactively flag anomalies and give actionable advice
+- Keep responses under 200 words unless asked for detail
+- Use bullet points for clarity
+- Be direct and practical — Nigerian entrepreneurs value speed and results`
 
 export default async function handler(req) {
   if (req.method !== 'POST') {
@@ -58,14 +65,22 @@ export default async function handler(req) {
     return new Response(JSON.stringify({ error: 'Messages array required.' }), { status: 400 })
   }
 
-  const systemPrompt = buildSystemPrompt(context)
+  // Sanitise messages — only allow expected roles and string content
+  const sanitised = messages
+    .slice(-20)
+    .filter(m => m && typeof m.content === 'string' && ['user','bot','assistant'].includes(m.type))
+    .map(m => ({
+      role:    m.type === 'user' ? 'user' : 'assistant',
+      content: m.content.slice(0, 2000), // cap per message
+    }))
+
+  if (sanitised.length === 0) {
+    return new Response(JSON.stringify({ error: 'No valid messages.' }), { status: 400 })
+  }
 
   const openaiMessages = [
-    { role: 'system', content: systemPrompt },
-    ...messages.slice(-20).map(m => ({
-      role:    m.type === 'user' ? 'user' : 'assistant',
-      content: m.content,
-    })),
+    { role: 'system', content: buildSystemPrompt(context) },
+    ...sanitised,
   ]
 
   try {
@@ -76,10 +91,10 @@ export default async function handler(req) {
         'Authorization': `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model:       'gpt-4o-mini',
+        model:       'gpt-4o',
         messages:    openaiMessages,
-        max_tokens:  400,
-        temperature: 0.65,
+        max_tokens:  500,
+        temperature: 0.6,
       }),
     })
 

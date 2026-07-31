@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
 
 const AGENTS = [
-  { id: 1, name: 'Customer Support Agent', status: 'active',   tasks: 23, uptime: '99.8%', lastActive: '2 min ago',   type: 'Conversational' },
-  { id: 2, name: 'Data Analysis Agent',    status: 'active',   tasks: 15, uptime: '98.5%', lastActive: '5 min ago',   type: 'Analytical'     },
-  { id: 3, name: 'Content Generator',      status: 'warning',  tasks: 8,  uptime: '95.2%', lastActive: '12 min ago',  type: 'Creative'       },
-  { id: 4, name: 'Email Automation',       status: 'inactive', tasks: 0,  uptime: '0%',    lastActive: '2 hours ago', type: 'Automation'     },
+  { id: 1, name: 'Customer Support Agent',   status: 'active',   tasks: 23, uptime: '99.8%', lastActive: '2 min ago',   type: 'Conversational' },
+  { id: 2, name: 'USSD Transaction Agent',   status: 'active',   tasks: 15, uptime: '98.5%', lastActive: '5 min ago',   type: 'Automation'     },
+  { id: 3, name: 'SME Analytics Agent',      status: 'warning',  tasks: 8,  uptime: '95.2%', lastActive: '12 min ago',  type: 'Analytical'     },
+  { id: 4, name: 'Agritech Advisory Agent',  status: 'inactive', tasks: 0,  uptime: '0%',    lastActive: '2 hours ago', type: 'Conversational' },
 ]
 
 const CFG = {

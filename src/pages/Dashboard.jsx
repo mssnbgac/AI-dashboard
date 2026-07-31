@@ -5,18 +5,20 @@ import ActivityChart from '../components/ActivityChart'
 import RecentTasks from '../components/RecentTasks'
 import SkeletonDashboard from '../components/SkeletonCard'
 import MLInsights from '../components/MLInsights'
+import { t } from '../utils/i18n'
+import { fleetStats } from '../utils/ml'
+
+const LIVE_AGENTS = [
+  { id: 1, name: 'Customer Support Agent', status: 'active',   tasks: 1247, rate: 98.5, uptime: '99.8%', lastActive: '2 min ago'   },
+  { id: 2, name: 'Data Analysis Agent',    status: 'active',   tasks: 856,  rate: 96.2, uptime: '98.5%', lastActive: '5 min ago'   },
+  { id: 3, name: 'Content Generator',      status: 'warning',  tasks: 423,  rate: 94.8, uptime: '95.2%', lastActive: '12 min ago'  },
+  { id: 4, name: 'Email Automation',       status: 'inactive', tasks: 0,    rate: 0,    uptime: '0%',    lastActive: '2 hours ago' },
+]
 
 const BotIcon    = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3"/><path d="M8 21v-1a4 4 0 0 1 8 0v1"/><path d="M16 11a4 4 0 0 1 4 4v1"/><path d="M8 11a4 4 0 0 0-4 4v1"/></svg>
 const CheckIcon  = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
 const TrendIcon  = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
 const ZapIcon    = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-
-const stats = [
-  { title: 'Active Agents',     value: '12',    change: '+2.5%',  changeType: 'positive', icon: BotIcon,   color: 'blue'   },
-  { title: 'Tasks Completed',   value: '1,247', change: '+12.3%', changeType: 'positive', icon: CheckIcon, color: 'green'  },
-  { title: 'Success Rate',      value: '98.2%', change: '+0.8%',  changeType: 'positive', icon: TrendIcon, color: 'purple' },
-  { title: 'Avg Response Time', value: '1.2s',  change: '-0.3s',  changeType: 'positive', icon: ZapIcon,   color: 'orange' },
-]
 
 // Mini sparkline for the bento hero tile
 const Sparkline = () => (
@@ -34,11 +36,28 @@ const Sparkline = () => (
 
 export default function Dashboard() {
   const [loading, setLoading] = useState(true)
+  const [, forceUpdate] = useState(0)
 
   useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 1200)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setLoading(false), 1200)
+    return () => clearTimeout(timer)
   }, [])
+
+  // Re-render on language change so stats titles update
+  useEffect(() => {
+    const handler = () => forceUpdate(n => n + 1)
+    window.addEventListener('neuralops_lang_change', handler)
+    return () => window.removeEventListener('neuralops_lang_change', handler)
+  }, [])
+
+  const fleet = useMemo(() => fleetStats(LIVE_AGENTS), [])
+
+  const stats = [
+    { title: t('activeAgents'),   value: String(fleet.activeCount ?? 12), change: '+2.5%',  changeType: 'positive', icon: BotIcon,   color: 'blue'   },
+    { title: t('tasksCompleted'), value: (fleet.totalTasks ?? 1247).toLocaleString(), change: '+12.3%', changeType: 'positive', icon: CheckIcon, color: 'green'  },
+    { title: t('successRate'),    value: `${fleet.avgRate ?? 98.2}%`, change: '+0.8%',  changeType: 'positive', icon: TrendIcon, color: 'purple' },
+    { title: t('avgResponse'),    value: '1.2s',  change: '-0.3s',  changeType: 'positive', icon: ZapIcon,   color: 'orange' },
+  ]
 
   if (loading) return <SkeletonDashboard />
 
@@ -48,7 +67,7 @@ export default function Dashboard() {
       <div className="flex items-start justify-between">
         <div>
           <h1 className="page-title">Dashboard</h1>
-          <p className="text-sm text-slate-500 mt-1">Welcome back — here's what's happening across your agents.</p>
+          <p className="text-sm text-slate-500 mt-1">{t('welcome')}</p>
         </div>
         <div className="hidden sm:flex items-center gap-2 text-xs text-slate-600 mt-1">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -60,7 +79,6 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((s, i) => <StatsCard key={i} {...s} />)}
       </div>
-
       {/* ── Main bento row ─────────────────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
 

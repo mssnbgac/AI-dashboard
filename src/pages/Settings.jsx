@@ -47,15 +47,25 @@ function GeneralSection() {
 
   const LANGS = Object.keys(TRANSLATIONS)
 
+  // Group languages — Nigerian languages first for the challenge demo
+  const NIGERIAN = ['English', 'Hausa', 'Yoruba', 'Igbo']
+  const OTHER    = LANGS.filter(l => !NIGERIAN.includes(l))
+  const ORDERED  = [...NIGERIAN, ...OTHER]
+
   return (
     <div className="space-y-5">
       <div>
         <label style={labelStyle}>Default Language</label>
         <select value={lang} onChange={handleLang} style={selectStyle}>
-          {LANGS.map(o => <option key={o} value={o}>{o}</option>)}
+          <optgroup label="🇳🇬 Nigerian Languages">
+            {NIGERIAN.map(o => <option key={o} value={o}>{o}</option>)}
+          </optgroup>
+          <optgroup label="Other Languages">
+            {OTHER.map(o => <option key={o} value={o}>{o}</option>)}
+          </optgroup>
         </select>
         <p style={{ color: '#475569', fontSize: 12, marginTop: 6 }}>
-          Changes the UI language immediately across the dashboard.
+          Changes the UI language immediately. Hausa, Yoruba and Igbo are fully supported.
         </p>
       </div>
       <div>

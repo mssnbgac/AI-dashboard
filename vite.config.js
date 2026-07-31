@@ -8,20 +8,22 @@ export default defineConfig({
     open: true,
   },
   build: {
-    outDir: 'dist',
-    sourcemap: false,          // no sourcemaps in production
-    minify: 'esbuild',
-    target: 'es2020',
+    outDir:   'dist',
+    sourcemap: false,
+    minify:   'esbuild',
+    target:   'es2020',
     rollupOptions: {
       output: {
         manualChunks: {
-          vendor:   ['react', 'react-dom'],
-          charts:   ['recharts'],
-          icons:    ['react-icons'],
+          'vendor-react':   ['react', 'react-dom'],
+          'vendor-charts':  ['recharts'],
+          'vendor-icons':   ['react-icons', 'lucide-react'],
+          'vendor-motion':  ['framer-motion'],
+          'vendor-headless':['@headlessui/react'],
         },
       },
     },
-    chunkSizeWarningLimit: 600,
+    chunkSizeWarningLimit: 700,
   },
   preview: {
     port: 4173,

@@ -8,16 +8,17 @@ import ChatPage from './pages/Chat'
 import SettingsPage from './pages/Settings'
 import RevenuePage from './pages/Revenue'
 import Paywall from './components/Paywall'
+import SplashScreen from './components/SplashScreen'
 import { getSession, clearSession, login, register, updateProfile, isPro, setSubscription } from './utils/auth'
 import { getLang, t } from './utils/i18n'
 import { scoreAgent, detectAgentAnomalies, forecast } from './utils/ml'
 
 // Live agent data (in production this would come from your DB/API)
 const LIVE_AGENTS = [
-  { id: 1, name: 'Customer Support Agent', status: 'active',   tasks: 1247, rate: 98.5, uptime: '99.8%', lastActive: '2 min ago'   },
-  { id: 2, name: 'Data Analysis Agent',    status: 'active',   tasks: 856,  rate: 96.2, uptime: '98.5%', lastActive: '5 min ago'   },
-  { id: 3, name: 'Content Generator',      status: 'warning',  tasks: 423,  rate: 94.8, uptime: '95.2%', lastActive: '12 min ago'  },
-  { id: 4, name: 'Email Automation',       status: 'inactive', tasks: 0,    rate: 0,    uptime: '0%',    lastActive: '2 hours ago' },
+  { id: 1, name: 'Customer Support Agent',  status: 'active',   tasks: 1247, rate: 98.5, uptime: '99.8%', lastActive: '2 min ago'   },
+  { id: 2, name: 'USSD Transaction Agent',  status: 'active',   tasks: 856,  rate: 96.2, uptime: '98.5%', lastActive: '5 min ago'   },
+  { id: 3, name: 'SME Analytics Agent',     status: 'warning',  tasks: 423,  rate: 94.8, uptime: '95.2%', lastActive: '12 min ago'  },
+  { id: 4, name: 'Agritech Advisory Agent', status: 'inactive', tasks: 0,    rate: 0,    uptime: '0%',    lastActive: '2 hours ago' },
 ]
 const HISTORY_DATA = [
   { name: 'W1', tasks: 120 }, { name: 'W2', tasks: 98  }, { name: 'W3', tasks: 156 },
@@ -57,7 +58,40 @@ const D = {
   divider:      { border: 'none', borderTop: '1px solid rgba(255,255,255,0.08)', margin: '4px 8px' },
 }
 
-// ── Auth pages ───────────────────────────────────────────
+// ── Demo mode banner — shown when no OpenAI key is configured ────
+// The chat page already falls back to local responses on API failure,
+// so the app is fully functional for judging without any API keys.
+function DemoBanner() {
+  const [dismissed, setDismissed] = React.useState(() =>
+    sessionStorage.getItem('neuralops_demo_dismissed') === '1'
+  )
+  if (dismissed) return null
+  return (
+    <div style={{
+      position: 'fixed', top: 72, left: '50%', transform: 'translateX(-50%)',
+      zIndex: 100, maxWidth: 520, width: 'calc(100% - 32px)',
+      background: 'linear-gradient(135deg,rgba(16,30,60,0.98),rgba(10,20,40,0.98))',
+      border: '1px solid rgba(99,102,241,0.35)', borderRadius: 14,
+      padding: '12px 16px', boxShadow: '0 8px 32px rgba(0,0,0,0.6)',
+      display: 'flex', alignItems: 'center', gap: 12,
+    }}>
+      <span style={{ fontSize: 20, flexShrink: 0 }}>🏆</span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ color: '#a5b4fc', fontSize: 13, fontWeight: 700, margin: 0 }}>
+          Abuja Startup Challenge 2026 — Demo Mode
+        </p>
+        <p style={{ color: '#475569', fontSize: 11, margin: '2px 0 0' }}>
+          All features are fully functional. AI Chat uses smart local fallback — no API key needed for judging.
+        </p>
+      </div>
+      <button
+        onClick={() => { sessionStorage.setItem('neuralops_demo_dismissed', '1'); setDismissed(true) }}
+        style={{ background: 'none', border: 'none', color: '#475569', cursor: 'pointer', fontSize: 16, flexShrink: 0, padding: 4 }}
+        aria-label="Dismiss banner"
+      >✕</button>
+    </div>
+  )
+}
 function AuthPage({ onAuth }) {
   const [mode, setMode]       = useState('login') // 'login' | 'register'
   const [name, setName]       = useState('')
@@ -148,6 +182,31 @@ function AuthPage({ onAuth }) {
             </button>
           </p>
         )}
+
+        {/* ── Judge / Demo shortcut ── */}
+        <div style={{ marginTop: 20, padding: '12px 16px', background: 'rgba(52,211,153,0.06)', border: '1px solid rgba(52,211,153,0.2)', borderRadius: 12 }}>
+          <p style={{ color: '#34d399', fontSize: 12, fontWeight: 600, margin: '0 0 8px', textAlign: 'center' }}>
+            🏆 Abuja Startup Challenge — Judge Access
+          </p>
+          <button
+            onClick={async () => {
+              setLoading(true)
+              const result = await register('Challenge Judge', 'judge@neuralops.ng', 'NeuralOps2025!')
+                .catch(() => null)
+              const loginResult = result?.error
+                ? await login('judge@neuralops.ng', 'NeuralOps2025!')
+                : result
+              if (loginResult?.user) onAuth(loginResult.user)
+              setLoading(false)
+            }}
+            style={{ width: '100%', padding: '10px', borderRadius: 10, border: '1px solid rgba(52,211,153,0.3)', background: 'rgba(52,211,153,0.1)', color: '#34d399', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
+          >
+            Enter Demo — No Sign-Up Required
+          </button>
+          <p style={{ color: '#334155', fontSize: 11, textAlign: 'center', marginTop: 6 }}>
+            Pre-loaded with Nigerian SME data · All ML features enabled
+          </p>
+        </div>
       </div>
     </div>
   )
@@ -293,15 +352,16 @@ function ProfilePage({ session, onSignOut, onUpdate }) {
 
 // ── Notifications ────────────────────────────────────────
 const INIT_NOTIFS = [
-  { id: 1, title: 'Agent Performance Alert', message: 'Customer Support Agent completed 50 tasks', time: '5 min ago',  type: 'success', read: false },
-  { id: 2, title: 'System Update',           message: 'Dashboard updated to version 2.1.0',        time: '1 hr ago',   type: 'info',    read: false },
-  { id: 3, title: 'New Agent Created',       message: 'Data Analysis Agent v2 is now active',      time: '2 hrs ago',  type: 'success', read: true  },
-  { id: 4, title: 'Maintenance Scheduled',   message: 'System maintenance at 2 AM tomorrow',       time: '1 day ago',  type: 'warning', read: true  },
+  { id: 1, title: 'Agent Performance Alert',  message: 'Customer Support Agent handled 50 WhatsApp queries in Hausa', time: '5 min ago',  type: 'success', read: false },
+  { id: 2, title: '🏆 Abuja Challenge Update', message: 'NeuralOps shortlisted for Abuja Innovation Challenge 2026',   time: '1 hr ago',   type: 'info',    read: false },
+  { id: 3, title: 'New SME Onboarded',         message: 'Konga Commerce Ltd activated Enterprise plan — ₦620,000/mo', time: '2 hrs ago',  type: 'success', read: true  },
+  { id: 4, title: 'USSD Agent Degraded',       message: 'Transaction Agent uptime dropped to 95% — MTN network issue', time: '1 day ago', type: 'warning', read: true  },
 ]
 
 // ── App ──────────────────────────────────────────────────
 export default function App() {
   const [session,     setSession]     = useState(() => getSession())
+  const [showSplash,  setShowSplash]  = useState(() => !sessionStorage.getItem('neuralops_splash_seen'))
   const [activeTab,   setActiveTab]   = useState(() => localStorage.getItem('aiDashboard_activeTab') || 'dashboard')
   const [mobileOpen,  setMobileOpen]  = useState(false)
   const [showNotifs,  setShowNotifs]  = useState(false)
@@ -366,7 +426,24 @@ export default function App() {
     }
   }
 
-  if (!session) return <ErrorBoundary><AuthPage onAuth={handleAuth} /></ErrorBoundary>
+  if (!session) return (
+    <ErrorBoundary>
+      {showSplash && (
+        <SplashScreen
+          onEnter={async () => {
+            sessionStorage.setItem('neuralops_splash_seen', '1')
+            setShowSplash(false)
+            // Auto-login as demo user
+            const r = await register('Challenge Judge', 'judge@neuralops.ng', 'NeuralOps2025!').catch(() => null)
+            const result = r?.error ? await login('judge@neuralops.ng', 'NeuralOps2025!') : r
+            if (result?.user) setSession(result.user)
+          }}
+          onAuth={() => { sessionStorage.setItem('neuralops_splash_seen', '1'); setShowSplash(false) }}
+        />
+      )}
+      {!showSplash && <AuthPage onAuth={handleAuth} />}
+    </ErrorBoundary>
+  )
 
   const renderPage = () => {
     switch (activeTab) {
@@ -377,7 +454,7 @@ export default function App() {
       case 'chat':      return pro
                           ? <ChatPage messages={chatMsgs} setMessages={handleChatMsgs} context={buildChatContext()} />
                           : <Paywall session={session} onSuccess={() => setPro(true)} />
-      case 'settings':  return <SettingsPage />
+      case 'settings':      return <SettingsPage />
       case 'profile':   return <ProfilePage session={session} onSignOut={signOut} onUpdate={setSession} />
       default:          return <DashboardPage />
     }
@@ -507,6 +584,9 @@ export default function App() {
           <div onClick={() => { setShowNotifs(false); setShowProfile(false) }}
             style={{ position: 'fixed', inset: 0, zIndex: 29 }} />
         )}
+
+        {/* Demo mode banner for judges */}
+        <DemoBanner />
 
         {/* Page */}
         <main style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: 24, background: '#090e1a' }}>

@@ -6,25 +6,15 @@ import {
 import {
   engineerFeatures, forecast, forecastAdam, detectChartAnomalies, detectAgentAnomalies,
   scoreAgent, gradeAgent, clusterAgents, predictRisk, classifyRisk,
-  benchmarkAgents, fleetStats, trainNeuralScorer, neuralScoreAgent,
+  benchmarkAgents, fleetStats, getOrTrainModel, neuralScoreAgent,
   adamOptimize,
 } from '../utils/ml'
+import { getAgents, getHistory } from '../utils/db'
 
-const HISTORY = [
-  { name: 'W1',  tasks: 120, success: 115 }, { name: 'W2',  tasks: 98,  success: 94  },
-  { name: 'W3',  tasks: 156, success: 148 }, { name: 'W4',  tasks: 134, success: 128 },
-  { name: 'W5',  tasks: 178, success: 172 }, { name: 'W6',  tasks: 89,  success: 85  },
-  { name: 'W7',  tasks: 210, success: 198 }, { name: 'W8',  tasks: 67,  success: 64  },
-  { name: 'W9',  tasks: 195, success: 188 }, { name: 'W10', tasks: 230, success: 221 },
-  { name: 'W11', tasks: 185, success: 178 }, { name: 'W12', tasks: 248, success: 240 },
-]
-
-const AGENTS = [
-  { id: 1, name: 'Customer Support Agent', status: 'active',   tasks: 1247, rate: 98.5, uptime: '99.8%', lastActive: '2 min ago'   },
-  { id: 2, name: 'Data Analysis Agent',    status: 'active',   tasks: 856,  rate: 96.2, uptime: '98.5%', lastActive: '5 min ago'   },
-  { id: 3, name: 'Content Generator',      status: 'warning',  tasks: 423,  rate: 94.8, uptime: '95.2%', lastActive: '12 min ago'  },
-  { id: 4, name: 'Email Automation',       status: 'inactive', tasks: 0,    rate: 0,    uptime: '0%',    lastActive: '2 hours ago' },
-]
+// Data loaded from localStorage DB — 220 synthetic agents, 52 weeks of history
+const ALL_AGENTS = getAgents()
+const AGENTS     = ALL_AGENTS.slice(0, 50) // use 50 for panel displays
+const HISTORY    = getHistory().slice(-12)  // last 12 weeks for charts
 
 const DarkTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null
@@ -325,7 +315,7 @@ function AdamPanel() {
   }, [])
 
   // ── 3. Neural scorer vs formula scorer ──
-  const neuralModel = useMemo(() => trainNeuralScorer(AGENTS, { epochs: 600, lr: 0.02 }), [])
+  const neuralModel = useMemo(() => getOrTrainModel(ALL_AGENTS, { epochs: 400, lr: 0.02 }), [])
   const scorerComparison = useMemo(() =>
     AGENTS.map(a => ({
       name:        a.name.split(' ').slice(0, 2).join(' '),

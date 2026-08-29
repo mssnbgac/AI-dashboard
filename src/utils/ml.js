@@ -667,3 +667,72 @@ export function fleetStats(agents) {
     criticalCount: agents.filter(a => predictRisk(a) >= 70).length,
   }
 }
+
+
+// ── L. Persistent Model Cache ─────────────────────────────
+//
+// Trains the neural scorer once on the full agent dataset and
+// persists the weights to localStorage. On subsequent renders
+// the saved weights are loaded instantly — no retraining needed
+// unless the dataset changes significantly.
+
+const MODEL_CACHE_KEY = 'neuralops_model_v2'
+
+/**
+ * Save trained model weights to localStorage.
+ * @param {object} model - result of trainNeuralScorer()
+ * @param {number} agentCount - number of agents used for training
+ */
+export function persistModel(model, agentCount) {
+  try {
+    localStorage.setItem(MODEL_CACHE_KEY, JSON.stringify({
+      weights:     model.weights,
+      hiddenSize:  model.hiddenSize,
+      lossHistory: model.lossHistory.slice(-10), // only keep last 10 for storage
+      agentCount,
+      trainedAt:   new Date().toISOString(),
+    }))
+  } catch {}
+}
+
+/**
+ * Load persisted model weights from localStorage.
+ * Returns null if no model is saved or if it was trained on a
+ * significantly different dataset (stale).
+ * @param {number} currentAgentCount
+ * @returns {object|null}
+ */
+export function loadPersistedModel(currentAgentCount) {
+  try {
+    const raw = localStorage.getItem(MODEL_CACHE_KEY)
+    if (!raw) return null
+    const model = JSON.parse(raw)
+    // Retrain if agent count changed by more than 10
+    if (Math.abs((model.agentCount || 0) - currentAgentCount) > 10) return null
+    return model
+  } catch { return null }
+}
+
+/**
+ * Get a trained neural scorer — loads from cache if available,
+ * otherwise trains on the full agent fleet and persists the result.
+ *
+ * This is the main entry point components should use instead of
+ * calling trainNeuralScorer() directly.
+ *
+ * @param {object[]} agents - full agent fleet (ideally 100+ agents)
+ * @param {object}   opts   - training options forwarded to trainNeuralScorer
+ * @returns {object} trained model { weights, hiddenSize, lossHistory }
+ */
+export function getOrTrainModel(agents, opts = {}) {
+  const cached = loadPersistedModel(agents.length)
+  if (cached) return cached
+
+  const model = trainNeuralScorer(agents, {
+    epochs: 400, // fewer epochs on large dataset — still converges well
+    lr:     0.02,
+    ...opts,
+  })
+  persistModel(model, agents.length)
+  return model
+}

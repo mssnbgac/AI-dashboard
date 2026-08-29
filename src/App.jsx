@@ -12,20 +12,11 @@ import SplashScreen from './components/SplashScreen'
 import { getSession, clearSession, login, register, updateProfile, isPro, setSubscription } from './utils/auth'
 import { getLang, t } from './utils/i18n'
 import { scoreAgent, detectAgentAnomalies, forecast } from './utils/ml'
+import { getAgents, getHistory } from './utils/db'
 
-// Live agent data (in production this would come from your DB/API)
-const LIVE_AGENTS = [
-  { id: 1, name: 'Customer Support Agent', status: 'active', tasks: 1247, rate: 98.5, uptime: '99.8%', lastActive: '2 min ago' },
-  { id: 2, name: 'USSD Transaction Agent', status: 'active', tasks: 856, rate: 96.2, uptime: '98.5%', lastActive: '5 min ago' },
-  { id: 3, name: 'SME Analytics Agent', status: 'warning', tasks: 423, rate: 94.8, uptime: '95.2%', lastActive: '12 min ago' },
-  { id: 4, name: 'Agritech Advisory Agent', status: 'inactive', tasks: 0, rate: 0, uptime: '0%', lastActive: '2 hours ago' },
-]
-const HISTORY_DATA = [
-  { name: 'W1', tasks: 120 }, { name: 'W2', tasks: 98 }, { name: 'W3', tasks: 156 },
-  { name: 'W4', tasks: 134 }, { name: 'W5', tasks: 178 }, { name: 'W6', tasks: 89 },
-  { name: 'W7', tasks: 210 }, { name: 'W8', tasks: 67 }, { name: 'W9', tasks: 195 },
-  { name: 'W10', tasks: 230 }, { name: 'W11', tasks: 185 }, { name: 'W12', tasks: 248 },
-]
+// Live agent data — loaded from localStorage DB (seeded with 220 synthetic agents)
+const LIVE_AGENTS = getAgents().filter(a => a.status === 'active').slice(0, 4)
+const HISTORY_DATA = getHistory().slice(-12) // last 12 weeks
 
 // ── Error Boundary ───────────────────────────────────────
 class ErrorBoundary extends React.Component {

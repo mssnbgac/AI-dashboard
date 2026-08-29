@@ -7,13 +7,7 @@ import SkeletonDashboard from '../components/SkeletonCard'
 import MLInsights from '../components/MLInsights'
 import { t } from '../utils/i18n'
 import { fleetStats } from '../utils/ml'
-
-const LIVE_AGENTS = [
-  { id: 1, name: 'Customer Support Agent', status: 'active',   tasks: 1247, rate: 98.5, uptime: '99.8%', lastActive: '2 min ago'   },
-  { id: 2, name: 'Data Analysis Agent',    status: 'active',   tasks: 856,  rate: 96.2, uptime: '98.5%', lastActive: '5 min ago'   },
-  { id: 3, name: 'Content Generator',      status: 'warning',  tasks: 423,  rate: 94.8, uptime: '95.2%', lastActive: '12 min ago'  },
-  { id: 4, name: 'Email Automation',       status: 'inactive', tasks: 0,    rate: 0,    uptime: '0%',    lastActive: '2 hours ago' },
-]
+import { getAgents, getHistory } from '../utils/db'
 
 const BotIcon    = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3"/><path d="M8 21v-1a4 4 0 0 1 8 0v1"/><path d="M16 11a4 4 0 0 1 4 4v1"/><path d="M8 11a4 4 0 0 0-4 4v1"/></svg>
 const CheckIcon  = (p) => <svg {...p} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -43,14 +37,15 @@ export default function Dashboard() {
     return () => clearTimeout(timer)
   }, [])
 
-  // Re-render on language change so stats titles update
   useEffect(() => {
     const handler = () => forceUpdate(n => n + 1)
     window.addEventListener('neuralops_lang_change', handler)
     return () => window.removeEventListener('neuralops_lang_change', handler)
   }, [])
 
-  const fleet = useMemo(() => fleetStats(LIVE_AGENTS), [])
+  // Pull from DB instead of hardcoded arrays
+  const allAgents = useMemo(() => getAgents(), [])
+  const fleet     = useMemo(() => fleetStats(allAgents), [allAgents])
 
   const stats = [
     { title: t('activeAgents'),   value: String(fleet.activeCount ?? 12), change: '+2.5%',  changeType: 'positive', icon: BotIcon,   color: 'blue'   },
